@@ -7,6 +7,7 @@ from gxp.audit import append_event, verify_chain
 from gxp.db.migrations import migrate
 from gxp.db.session import session
 from gxp.fixtures import corpus_files, deviations, versions
+from gxp.ingest import check_window, store_chunks
 
 ACTOR = "synthetic-corpus-seeder"
 
@@ -35,13 +36,15 @@ def _seed_versions(db):
         if (title, kind, owner) != (v.topic.title, "SOP", v.topic.dept):
             raise ValueError(f"Document identity conflict: {v.number}")
         existing = db.execute(
-            "SELECT content_sha256,effective_from FROM doc_version WHERE doc_id=? AND version_label=?",
+            "SELECT content_sha256,effective_from,version_id FROM doc_version WHERE doc_id=? AND version_label=?",
             (doc_id, v.label),
         ).fetchone()
         if existing:
-            if existing != (v.digest, v.start):
+            if existing[:2] != (v.digest, v.start):
                 raise ValueError(f"Version conflict: {v.path}")
+            store_chunks(db, existing[2], v.markdown)
             continue
+        check_window(db, doc_id, v.start)
         previous = db.execute(
             "SELECT version_id,effective_from FROM doc_version WHERE doc_id=? AND status='effective'",
             (doc_id,),
@@ -52,6 +55,7 @@ def _seed_versions(db):
             """INSERT INTO doc_version(doc_id,version_label,status,effective_from,content_sha256)
                VALUES (?,?,'effective',?,?)""", (doc_id, v.label, v.start, v.digest)
         ).lastrowid
+        store_chunks(db, version_id, v.markdown)
         append_event(db, actor=ACTOR, event_type="document_ingested", entity_type="doc_version",
                      entity_id=str(version_id), payload={"source": v.path.as_posix(), "sha256": v.digest,
                                                          "effective_from": v.start})
