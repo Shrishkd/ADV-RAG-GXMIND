@@ -36,6 +36,7 @@ models/
 !.env.example
 *.key
 credentials.json
+*.md
 
 # ─────────────────────────────────────────────────────────────
 # Evaluation
