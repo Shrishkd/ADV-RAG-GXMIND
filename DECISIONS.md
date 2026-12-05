@@ -19,3 +19,11 @@ python -m pytest tests
 Configuration reads `.env` from the working directory. Copy `.env.example` to set the database path, seed or context length. Startup forces offline Hugging Face and tokenizer flags. End-to-end egress testing belongs to phase 13.
 
 Schema version 1 uses SQLite's user_version and a single write transaction for initialization. An unversioned database containing other tables is rejected to protect existing experiment data. Application sessions enable foreign keys and WAL. The audit table reserves fields for phase 2 chain verification.
+
+## Audit verification and corpus seeding
+
+Audit writes share a transaction with the business change. Verification returns the earliest inconsistent sequence number. SQLite's sequence counter also reveals a truncated tail when that counter survives. An administrator with full database access could rebuild the chain and counter together. Independent verification of such a rewrite would require an externally retained checkpoint.
+
+Run `make seed` after setup, or in PowerShell set `$env:PYTHONPATH = "src"` and run `python scripts/seed_corpus.py`. The command checks the published fixture bytes and imports the historical document versions and deviations in one audited transaction. Repeating the command skips matching records. To reproduce the source files in a separate directory, run `python scripts/seed_corpus.py --generate-only --data-dir storage/reproduced` with the same Python path.
+
+Fixture user and deviation IDs use a reserved negative range. The seeding principal has a disabled password. Historical occurrence dates belong to the fixtures, while audit timestamps record the actual import. SOP-QA-004 section 5.2 changes its fictional notification window from 24 to 12 hours on 2025-04-01 and to 8 hours on 2026-02-01. Section chunking and retrieval indexes follow in phases 4 and 5.

@@ -1,0 +1,2 @@
+data/sop/*.md text eol=lf
+data/deviations/*.jsonl text eol=lf
