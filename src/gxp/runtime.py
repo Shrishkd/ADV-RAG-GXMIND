@@ -1,7 +1,6 @@
 import hashlib
 import json
 import secrets
-import os
 import socket
 import subprocess
 import time
@@ -46,11 +45,10 @@ def runtime(settings=None):
     process = subprocess.Popen([str(executable),"--model",model["weight"],"--alias",model["id"],
         "--host","127.0.0.1","--port",str(port),"--ctx-size",str(settings.context_length),
         "--parallel","1","--threads",str(settings.threads),"--n-gpu-layers","0","--offline","--no-webui",
-        "--batch-size","256","--ubatch-size","128",
-        *(["--mlock"] if os.environ.get("GXP_LOCK_WEIGHTS") == "1" else []),
+        "--batch-size","256","--ubatch-size","128","--no-warmup",
         "--api-key",key],stdout=subprocess.DEVNULL)
     try:
-        deadline = time.monotonic()+180
+        deadline = time.monotonic()+900
         while time.monotonic() < deadline:
             if process.poll() is not None:
                 raise RuntimeError(f"llama-server exited with code {process.returncode}")

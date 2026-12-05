@@ -27,3 +27,15 @@ Audit writes share a transaction with the business change. Verification returns 
 Run `make seed` after setup, or in PowerShell set `$env:PYTHONPATH = "src"` and run `python scripts/seed_corpus.py`. The command checks the published fixture bytes and imports the historical document versions and deviations in one audited transaction. Repeating the command skips matching records. To reproduce the source files in a separate directory, run `python scripts/seed_corpus.py --generate-only --data-dir storage/reproduced` with the same Python path.
 
 Fixture user and deviation IDs use a reserved negative range. The seeding principal has a disabled password. Historical occurrence dates belong to the fixtures, while audit timestamps record the actual import. SOP-QA-004 section 5.2 changes its fictional notification window from 24 to 12 hours on 2025-04-01 and to 8 hours on 2026-02-01. Section chunking and retrieval indexes follow in phases 4 and 5.
+
+## Dated retrieval and evaluation
+
+Publication windows use inclusive start dates and exclusive end dates. Historical queries include a superseded revision during the interval in which it governed. A query restricted to today's effective status would lose that history. SQLite grants and the occurrence date determine the passages eligible for both search legs. On this training corpus, building the FAISS index from that subset guarantees that unauthorized passages never enter the index or reranker for the request.
+
+Section windows count word and punctuation tokens. The inference server separately applies its model tokenizer and context limit. The local cross-encoder scores at most 20 candidates, and the draft receives at most five passages. Review pages recheck the current viewer's grants before showing a stored draft.
+
+Ten fixed calibration cases select the evidence threshold. Forty different cases supply the reported end-to-end metrics. The extraction model's summary drives the live retrieval query. The report identifies the raw-query calibration difference and the synthetic source of the labels. Optional evaluation checkpoints hold real completed case outputs inside ignored storage so a CPU run can resume.
+
+## Reproducible runtime
+
+The model registry pins the upstream commit and all staged file hashes. A separate manifest pins the b13004 CPU server and adjacent libraries for Windows and Linux x86-64. Linux uses the CPU-only PyTorch distribution. Runtime setup reads the wheelhouse with the package index disabled. The container proof adds OS-level network isolation around the Python socket guard. Server warm-up is deferred to the first request to allow startup on memory-constrained machines.
