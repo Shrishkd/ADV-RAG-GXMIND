@@ -8,6 +8,7 @@ class LlamaClient:
     def __init__(self, model, port, seed, context_length):
         self.model = model
         self.port = port
+        self.key = None
         self.params = dict(temperature=0, top_p=1, seed=seed, context_length=context_length)
 
     def generate(self, prompt, data, schema):
@@ -20,7 +21,8 @@ class LlamaClient:
             connection = HTTPConnection("127.0.0.1", self.port, timeout=300)
             try:
                 connection.request("POST", "/v1/chat/completions", json.dumps(request),
-                                   {"Content-Type":"application/json"})
+                                   {"Content-Type":"application/json", **(
+                                       {"Authorization":"Bearer "+self.key} if self.key else {})})
                 response = connection.getresponse()
                 raw = response.read().decode()
                 if response.status != 200:

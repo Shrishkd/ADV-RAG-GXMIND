@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Deviation investigation desk</title><link rel="stylesheet" href="/static/desk.css">
+<script src="/static/htmx.min.js" defer></script></head><body>
+<header><strong>Investigation desk</strong><nav><a href="/">Intake</a><a href="/registry">Registry</a>
+<a href="/audit">Audit</a><a href="/evaluation">Evaluation</a></nav><span>{{ user[1] }}</span></header>
+<main><aside class="{{ 'alarm' if broken else 'intact' }}">{{ 'Audit chain broken at event ' ~ broken if broken else 'Audit chain verified' }}</aside>
+{% if view=='intake' %}<h1>Deviation intake</h1><form method="post" action="/intake" enctype="multipart/form-data">
+<input type="hidden" name="csrf" value="{{csrf}}"><label>Deviation report<textarea name="report" rows="7" maxlength="12000"></textarea></label>
+<label>Or upload a UTF-8 text report<input type="file" accept=".txt,text/plain" name="upload"></label>
+<label>Occurrence date<input type="date" name="occurred"></label><button>Prepare investigation draft</button></form>
+<h2>Assessments</h2>{% for i,status in records %}<p><a href="/record/{{i}}">Assessment {{i}}</a> · {{status|replace('_',' ')}}</p>{% else %}<p>No accessible assessments yet.</p>{% endfor %}
+{% elif view=='record' %}<h1>Assessment {{i}}</h1><p><b>{{status|replace('_',' ')}}</b> · As of {{e.as_of or 'unknown'}}</p>
+<p>Search: {{e.query}}</p>{% if e.reason %}<h2>Abstention</h2><p>{{e.reason|replace('_',' ')}}</p>{% endif %}
+{% macro claim(text) %}{% for kind,part in text|claim_parts(e.hits) %}{% if kind=='source' %}<a href="#chunk-{{part.chunk_id}}">[{{part.doc_number}} v{{part.version_label}} §{{part.section_path.split()[0]}}]</a>{% else %}{{part}}{% endif %}{% endfor %}{% endmacro %}
+{% if e.proposal %}<h2>Proposed triage</h2>{% for name,p in e.proposal.items() %}<p><strong>{{name|capitalize}} · {{p.value}}</strong>
+({{ '%.0f'|format(p.confidence*100) }}% confidence) {{claim(p.rationale)}}</p>{% endfor %}{% endif %}
+{% for sentence in e.sentences %}<p>{{claim(sentence)}}</p>{% endfor %}
+<h2>Evidence</h2>{% for h in e.hits %}<details id="chunk-{{h.chunk_id}}"><summary>[{{h.doc_number}} v{{h.version_label}} §{{h.section_path.split()[0]}}] {{h.title}}</summary>
+<p>{{h.text}}</p><small>Effective {{h.effective_from}} · score {{'%.3f'|format(h.score)}}</small></details>{% endfor %}
+<h2>Similar historical deviations</h2>{% if e.historical.recurrence %}<p>Recurrence signal for reviewer attention · {{e.historical.counts}}</p>{% endif %}
+{% for h in e.historical.matches %}<p>Deviation {{h.deviation_id}} · {{h.occurred_on}} · similarity {{'%.3f'|format(h.score)}}</p>{% endfor %}
+{% if can_sign %}<h2>Reviewer signature</h2><form method="post" action="/record/{{i}}/review"><input type="hidden" name="csrf" value="{{csrf}}">
+<label>Decision<select name="decision"><option>accept</option><option>accept_with_edits</option><option>reject</option></select></label>
+<label>Edited narrative<textarea name="edited"></textarea></label><label>Comment<textarea name="comment"></textarea></label>
+<label>Meaning of signature<input name="meaning" required></label><label>Confirm password<input type="password" name="password" required></label>
+<button>Sign review</button></form>{% endif %}
+{% if signed %}<h2>Signed review</h2><p>{{signed[0]}} · {{signed[1]}} · {{signed[2]}}</p><p>{{signed[3]}}</p><p>{{signed[4]}}</p><p>{{signed[5]}}</p>{% endif %}
+{% elif view=='audit' %}<h1>Audit trail</h1><table><tr><th>Sequence</th><th>UTC</th><th>Event</th><th>Actor</th></tr>{% for row in events %}<tr>{% for v in row %}<td>{{v}}</td>{% endfor %}</tr>{% endfor %}</table>
+{% elif view=='registry' %}<h1>Model and prompt registry</h1>{% for id,digest,licence in rows %}<h2>{{id}}</h2><p>{{licence}} · <code>{{digest}}</code></p>{% endfor %}
+{% else %}<h1>Evaluation</h1><pre>{{report}}</pre>{% endif %}</main></body></html>

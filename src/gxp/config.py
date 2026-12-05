@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     database_path: Path = Path("storage/gxp.sqlite3")
     seed: int = 42
     context_length: int = Field(default=4096, gt=0)
+    registry_path: Path = Path("config/model_registry.yaml")
+    thresholds_path: Path = Path("config/thresholds.yaml")
+    llama_server: Path = Path("llama-server")
+    threads: int = Field(default=6, gt=0)
 
 
 def load_settings() -> Settings:
