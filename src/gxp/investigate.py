@@ -8,6 +8,7 @@ from pydantic import Field, ValidationError
 from gxp.audit import append_event
 from gxp.intake import Output, context, extract, triage
 from gxp.retrieval import retrieve
+from gxp.similar import historical
 
 
 class Narrative(Output):
@@ -61,6 +62,9 @@ def investigate(db, user, report, as_of, client, search, prompts, thresholds):
     times["retrieval"] = perf_counter()-start
     evidence = {"query":query, "as_of":str(effective_date) if effective_date else None, "hits":hits,
                 "sentences":[], "generations":{}, "latency":times}
+    start = perf_counter()
+    evidence["historical"] = historical(db, user, fields, effective_date, search)
+    times["similar"] = perf_counter()-start
     reason = evidence_gate(hits, thresholds) if effective_date else "missing_occurrence_date"
     proposal = None
     refs = []
