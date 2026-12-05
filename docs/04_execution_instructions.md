@@ -25,6 +25,8 @@ Stage a new GGUF or encoder directory from approved media. Give the model a new 
 
 ## Egress and audit checks
 
+The recorded Linux run includes the image ID, source revision, live intake duration and passing test count. To generate a fresh receipt, run `python scripts/check_egress.py --docker --report docs/offline-verification.md`. For a staged Docker model volume, add `--model-volume VOLUME_NAME`. [Recorded offline verification](offline-verification.md)
+
 Run `python scripts/check_egress.py` with staged assets for the Python socket guard and live pipeline check. For OS isolation, first build the staging image online with `docker build -f scripts/offline.Dockerfile -t gxp-offline:py311 scripts`. Stage Linux wheels using `scripts/vendor_wheels.sh` on Linux. Stage the Linux llama-server binary at `models/bin/llama-server` with its adjacent libraries and symbolic links. Run `make verify-offline` with a running Docker daemon. The command disallows image pulling and starts the verification container with networking disabled. A Windows wheelhouse requires restaging for Linux.
 
 Run `python -m pytest tests/test_audit_chain.py` for clean-chain verification, direct SQL controls, rollback, concurrency and deliberate corruption of a temporary database.

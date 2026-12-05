@@ -1,5 +1,7 @@
 # Limitations
 
+On the frozen holdout, the desk produced drafts for 3 of 28 answerable cases (10.7%). All 16 emitted citations resolved to supplied passages. Of the 25 answerable cases that abstained, 16 failed triage citation verification and 9 fell below the retrieval threshold. All 12 out-of-scope cases also fell below the threshold. The three issued severity proposals disagreed with their expected labels. These results limit the usefulness of severity suggestions even when the supporting procedure is accessible. [Measured evaluation](../eval/report.md)
+
 This training prototype is designed to support Part 11 expectations; formal validation not performed. Local username/password authentication and a second password entry simulate signature controls. Identity proofing, password lifecycle administration, separation of duties, backup qualification, long-term retention, and external audit-chain checkpoints require site controls. A database administrator with unrestricted filesystem access could replace the whole database.
 
 All SOPs, numerical limits, incident histories and expected labels are fictional. The corpus and template-based evaluation are small. Messy reports, ambiguous dates, OCR errors and topics with overlapping terminology can reduce extraction accuracy and retrieval recall. A producer can cite a real clause while misinterpreting it. The verifier measures citation resolution and coverage, while a qualified reviewer determines factual support.
