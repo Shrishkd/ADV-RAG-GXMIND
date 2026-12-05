@@ -1,8 +1,13 @@
 import json
+import argparse
+import hashlib
+import logging
 import os
 import platform
 import secrets
 import statistics
+import math
+import re
 import tempfile
 from collections import Counter, defaultdict
 from datetime import date
@@ -57,7 +62,6 @@ def report(rows, services, thresholds, calibration_errors):
         if e["proposal"]:
             claims.extend(p["rationale"] for p in e["proposal"].values())
         for claim in claims:
-            import re
             tags = re.findall(r"\[C(\d+)\]",claim)
             counts["tags"] += len(tags)
             counts["resolved"] += sum(int(t) in {h["chunk_id"] for h in e["hits"][:5]} for t in tags)
@@ -83,7 +87,7 @@ def report(rows, services, thresholds, calibration_errors):
         out.extend(f"| {x} | {y} | {n} |" for (x,y),n in sorted(matrix.items()))
     out.extend(["","## Stage latency","","| Stage | n | p50 seconds | p95 seconds |","|---|---:|---:|---:|"])
     for name,values in latency.items():
-        p95 = sorted(values)[max(0, int(__import__("math").ceil(.95*len(values)))-1)]
+        p95 = sorted(values)[math.ceil(.95*len(values))-1]
         out.append(f"| {name} | {len(values)} | {statistics.median(values):.3f} | {p95:.3f} |")
     out.extend(["","## Run identity","",f"Generation parameters: `{json.dumps(services.client.params)}`",""])
     out.extend(f"- {e['id']} · `{e['sha256']}`" for e in [*services.entries.values(),*services.prompts.values()])
@@ -91,6 +95,10 @@ def report(rows, services, thresholds, calibration_errors):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--resume-dir",type=Path,help="Cache completed real cases for interrupted runs")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     settings = load_settings()
     cases = [json.loads(s) for s in Path("data/golden/gxp.jsonl").read_text("utf-8").splitlines()]
     with tempfile.TemporaryDirectory() as work:
@@ -100,14 +108,35 @@ def main():
             docs = [r[0] for r in db.execute("SELECT doc_number FROM document")]
             uid = provision(db,"evaluation",secrets.token_urlsafe(32),"investigator",docs)
         with runtime(settings) as s, session(settings.database_path) as db:
+            checkpoint = None
+            if args.resume_dir:
+                key = hashlib.sha256()
+                for p in sorted([Path(__file__), Path("data/golden/gxp.jsonl"),settings.registry_path,
+                                 settings.thresholds_path,Path("requirements.lock.txt"),
+                                 *Path("src/gxp").rglob("*.py"),*Path("prompts").rglob("*.md")]):
+                    key.update(p.read_bytes())
+                key.update(json.dumps(s.client.params,sort_keys=True).encode())
+                key.update((platform.platform()+platform.processor()+str(settings.threads)).encode())
+                checkpoint = args.resume_dir/key.hexdigest()
+                checkpoint.mkdir(parents=True,exist_ok=True)
             thresholds, errors = calibrate(db,s,uid,[c for c in cases if c["split"]=="calibration"])
             rows = []
             for c in cases:
                 if c["split"] == "holdout":
+                    cached = checkpoint/(c["id"]+".json") if checkpoint else None
+                    if cached and cached.exists():
+                        fields, evidence = json.loads(cached.read_text("utf-8"))
+                        rows.append((c,fields,evidence))
+                        continue
+                    print(f"Running {c['id']}",flush=True)
                     _, fields, evidence = investigate(db,uid,c["input"],date.fromisoformat(c["as_of"]),
                                                       s.client,s.search,s.prompts,thresholds)
                     rows.append((c,fields.model_dump(mode="json"),evidence))
                     db.commit()
+                    if cached:
+                        temp = cached.with_suffix(".tmp")
+                        temp.write_text(json.dumps([fields.model_dump(mode="json"),evidence]),encoding="utf-8")
+                        temp.replace(cached)
                     print(f"{c['id']} complete ({len(rows)}/40)",flush=True)
             Path("eval/report.md").write_text(report(rows,s,thresholds,errors),encoding="utf-8")
             Path("eval/calibrated_thresholds.json").write_text(json.dumps(thresholds)+"\n",encoding="utf-8")

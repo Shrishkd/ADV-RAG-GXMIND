@@ -18,7 +18,7 @@ class LlamaClient:
                        max_tokens=512, stream=False, response_format={"type":"json_schema","json_schema":{
                        "name":schema.__name__, "strict":True, "schema":schema.model_json_schema()}})
         for attempt in range(2):
-            connection = HTTPConnection("127.0.0.1", self.port, timeout=300)
+            connection = HTTPConnection("127.0.0.1", self.port, timeout=1800)
             try:
                 connection.request("POST", "/v1/chat/completions", json.dumps(request),
                                    {"Content-Type":"application/json", **(

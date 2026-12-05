@@ -11,6 +11,8 @@
 <label>Occurrence date<input type="date" name="occurred"></label><button>Prepare investigation draft</button></form>
 <h2>Assessments</h2>{% for i,status in records %}<p><a href="/record/{{i}}">Assessment {{i}}</a> · {{status|replace('_',' ')}}</p>{% else %}<p>No accessible assessments yet.</p>{% endfor %}
 {% elif view=='record' %}<h1>Assessment {{i}}</h1><p><b>{{status|replace('_',' ')}}</b> · As of {{e.as_of or 'unknown'}}</p>
+<details><summary>Original report and extracted fields</summary><p>{{original}}</p><dl>{% for field,value in fields.items() %}
+<dt>{{field|replace('_',' ')}}</dt><dd>{{value if value is not none else 'Unknown'}}</dd>{% endfor %}</dl></details>
 <p>Search: {{e.query}}</p>{% if e.reason %}<h2>Abstention</h2><p>{{e.reason|replace('_',' ')}}</p>{% endif %}
 {% macro claim(text) %}{% for kind,part in text|claim_parts(e.hits) %}{% if kind=='source' %}<a href="#chunk-{{part.chunk_id}}">[{{part.doc_number}} v{{part.version_label}} §{{part.section_path.split()[0]}}]</a>{% else %}{{part}}{% endif %}{% endfor %}{% endmacro %}
 {% if e.proposal %}<h2>Proposed triage</h2>{% for name,p in e.proposal.items() %}<p><strong>{{name|capitalize}} · {{p.value}}</strong>

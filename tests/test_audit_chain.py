@@ -53,6 +53,7 @@ def test_direct_sql_cannot_rewrite(path, statement):
 
 @pytest.mark.parametrize(("trigger", "mutation", "broken"), [
     ("audit_no_update", "UPDATE audit_event SET actor='changed' WHERE seq=2", 2),
+    ("audit_no_update", "UPDATE audit_event SET actor=x'ff' WHERE seq=2", 2),
     ("audit_no_update", "UPDATE audit_event SET prev_hash=hex(zeroblob(32)) WHERE seq=2", 2),
     ("audit_no_delete", "DELETE FROM audit_event WHERE seq=2", 2),
     ("audit_no_delete", "DELETE FROM audit_event WHERE seq=3", 3),

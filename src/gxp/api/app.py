@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import json
 import re
 import secrets
 from contextlib import asynccontextmanager
@@ -40,7 +41,8 @@ async def lifespan(app):
         yield
 
 
-app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None,
+              telemetry={"auto_configure":False,"tracing":False,"metrics":False,"logs":False})
 app.mount("/static", StaticFiles(directory=ROOT/"static"), name="static")
 
 
@@ -114,10 +116,13 @@ def intake(request:Request,csrf:str=Form(), report:str=Form(""), occurred:date|N
 def record(request:Request,i:int,user=Depends(identity)):
     with database(request) as db:
         status,evidence,_,_ = assessment_for(db,user[0],i)
+        original, extraction = db.execute("""SELECT raw_text,extraction_json FROM deviation
+            JOIN assessment USING(deviation_id) WHERE assessment_id=?""",(i,)).fetchone()
         can_sign = reviewer(db,user[0]) and status=="under_review"
         signed = db.execute("""SELECT username,decision,signed_at,signature_meaning,comment,edited_text
             FROM review JOIN app_user ON reviewer_user_id=user_id WHERE assessment_id=?""",(i,)).fetchone()
-    return page(request,user,view="record",i=i,status=status,e=evidence,can_sign=can_sign,signed=signed)
+    return page(request,user,view="record",i=i,status=status,e=evidence,can_sign=can_sign,signed=signed,
+                original=original,fields=json.loads(extraction)["fields"])
 
 
 @app.post("/record/{i}/review")

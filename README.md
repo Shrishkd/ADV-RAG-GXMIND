@@ -1,4 +1,19 @@
-# Advanced Hybrid RAG Chatbot
+# Offline GxP deviation investigation assistant
+
+The investigation desk turns a deviation report into a draft for a named reviewer. It searches the procedures the user can access on the occurrence date, shows the source clauses and records the review decision in a hash-chained audit trail. All training records are synthetic.
+
+With the Python 3.11 wheels, pinned model directories and llama-server staged, run `make setup`, `make seed`, provision named accounts and run `make run`. The execution guide includes PowerShell equivalents, account setup and offline media preparation. [Execution guide](docs/04_execution_instructions.md)
+
+## Walkthrough
+
+1. Give the investigator and reviewer access to SOP-QA-004. Enter “The quality desk received the deviation notification 15 hours after discovery. Which notification deadline applied?” Set the occurrence date to March 31, 2025.
+2. Inspect the evidence. The eligible revision is v01, where section 5.2 specifies 24 hours. With April 1, 2025, v02 is eligible and the clause specifies 12 hours. The evidence gate can abstain if the retrieved support is weak.
+3. Submit a question about the company dental plan. Inspect the abstention reason, search query, date and retrieved evidence. The measured false-answer and false-abstention rates appear in the evaluation report.
+4. Sign an under-review draft using the reviewer account. Compare the visible signature meaning, time and decision with the audit view. Run `python -m pytest tests/test_audit_chain.py` to see independent tests that verify an intact chain and report the first broken sequence after deliberate damage to a disposable database.
+
+The design and assurance notes cover [architecture](docs/02_architecture.md), [limitations](docs/05_limitations.md), [control traceability](docs/annex_b_traceability_matrix.md) and [model provenance](docs/annex_c_model_and_prompt_registry.md). [Evaluation results](eval/report.md) · [Software inventory](SBOM.md)
+
+## Original hybrid RAG experiments
 
 A retrieval-augmented chatbot over six machine-learning textbooks — built so that **every
 architectural decision is measured rather than assumed**.

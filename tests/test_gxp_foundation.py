@@ -15,7 +15,7 @@ def test_migration_is_repeatable(tmp_path):
         db.execute("INSERT INTO role(name) VALUES ('investigator')")
     migrate(path)
     with session(path) as db:
-        assert db.execute("PRAGMA user_version").fetchone() == (1,)
+        assert db.execute("PRAGMA user_version").fetchone() == (2,)
         assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
         assert db.execute("SELECT name FROM role").fetchone() == ("investigator",)
         with pytest.raises(sqlite3.IntegrityError):

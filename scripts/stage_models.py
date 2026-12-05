@@ -1,12 +1,14 @@
 """Online staging utility. The application never invokes this script."""
-import json
+import yaml
 import shutil
 import urllib.request
 from pathlib import Path
 from gxp.registry import digest, load_registry
+from gxp.config import Settings
 
 if __name__ == "__main__":
-    for entry in json.loads(Path("config/model_registry.yaml").read_text()).values():
+    registry = Settings().registry_path
+    for entry in yaml.safe_load(registry.read_text("utf-8")).values():
         for name, expected in entry["files"].items():
             target = Path(entry["path"]) / name
             if target.exists() and digest(target) == expected:
@@ -19,4 +21,4 @@ if __name__ == "__main__":
             if digest(temp) != expected:
                 raise ValueError(f"Downloaded checksum mismatch: {target}")
             temp.replace(target)
-    load_registry()
+    load_registry(registry)

@@ -1,6 +1,8 @@
 import hashlib
 import json
+import sys
 from pathlib import Path
+import yaml
 
 from gxp.audit import append_event
 
@@ -10,8 +12,19 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def verify_server(executable):
+    spec = json.loads(Path("config/llama_runtime.json").read_text())[sys.platform]
+    executable = executable.resolve(strict=True)
+    if executable.name != spec["executable"]:
+        raise ValueError("Expected the registered CPU inference binary")
+    for name, expected in spec["files"].items():
+        if digest(executable.parent/name) != expected:
+            raise ValueError(f"Inference binary checksum mismatch: {name}")
+    return executable
+
+
 def load_registry(path=Path("config/model_registry.yaml")):
-    entries = json.loads(path.read_text("utf-8"))
+    entries = yaml.safe_load(path.read_text("utf-8"))
     for entry in entries.values():
         root = Path(entry["path"])
         actual = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
@@ -27,9 +40,13 @@ def load_registry(path=Path("config/model_registry.yaml")):
 
 def register(db, entries, prompt_root=Path("prompts")):
     prompts = {}
-    for name in ("extraction", "triage", "narrative"):
-        path = prompt_root / name / "v1.md"
-        prompts[name] = dict(id=f"{name}/v1", path=str(path), sha256=digest(path), text=path.read_text("utf-8"))
+    manifest = json.loads(Path("config/prompt_registry.json").read_text("utf-8"))
+    for identifier, checksum in manifest.items():
+        name, version = identifier.split("/")
+        path = prompt_root / name / (version+".md")
+        if digest(path) != checksum:
+            raise ValueError(f"Prompt file differs from its immutable manifest: {identifier}")
+        prompts[name] = dict(id=identifier, path=str(path), sha256=checksum, text=path.read_text("utf-8"))
     for kind, items in (("model", entries), ("prompt", prompts)):
         table = kind + "_registry"
         for item in items.values():

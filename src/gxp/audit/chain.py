@@ -60,7 +60,11 @@ def verify_chain(db: sqlite3.Connection) -> int | None:
         if seq != expected or row[-2] != previous:
             return expected
         event = dict(zip(FIELDS, row[1:-2], strict=True))
-        if row[-1] != _digest(event, previous):
+        try:
+            digest = _digest(event, previous)
+        except (TypeError, ValueError):
+            return seq
+        if row[-1] != digest:
             return seq
         previous = row[-1]
         expected += 1
