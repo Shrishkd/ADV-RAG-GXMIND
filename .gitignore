@@ -84,3 +84,7 @@ dist/
 Thumbs.db
 desktop.ini
 $RECYCLE.BIN/
+
+# Assignment submission document
+GxMind_Assignment_Summary.docx
+~$*.docx
